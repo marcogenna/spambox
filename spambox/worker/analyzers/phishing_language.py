@@ -43,6 +43,14 @@ _PATTERNS: dict[str, re.Pattern] = {
             your\s+payment\s+(?:failed|could\s+not\s+be\s+processed)""",
         re.IGNORECASE | re.VERBOSE,
     ),
+    "richiesta di firmare o aprire un documento": re.compile(
+        r"""in\s+attesa\s+della\s+tua\s+firma|
+            (?:esaminare|rivedere|revisionare)\s+e\s+firmare|
+            revisiona\s+(?:il\s+)?documento|
+            waiting\s+for\s+your\s+signature|
+            review\s+(?:and|&)\s+sign""",
+        re.IGNORECASE | re.VERBOSE,
+    ),
     "richiesta esplicita di inserire credenziali": re.compile(
         r"""inserisc[ai]\s+(?:la\s+tua\s+)?password|
             accedi\s+(?:subito\s+)?(?:al\s+tuo\s+account|con\s+le\s+tue\s+credenziali)|

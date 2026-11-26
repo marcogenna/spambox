@@ -120,6 +120,10 @@ def find_own_domain_impersonation(
     for display_name, domain in quoted_senders:
         if not display_name or not domain:
             continue
+        # Un mittente su uno QUALSIASI dei domini protetti è interno, anche se
+        # nel nome cita un altro dominio del gruppo.
+        if any(domain == p.lower() or domain.endswith("." + p.lower()) for p in protected_domains):
+            continue
         name_lower = display_name.lower()
         for protected in protected_domains:
             protected_lower = protected.lower()

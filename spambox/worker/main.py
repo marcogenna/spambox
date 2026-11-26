@@ -26,6 +26,7 @@ from spambox.worker.analyzers.html_attachment import find_html_attachment_phishi
 from spambox.worker.analyzers.lookalike import find_lookalike_matches
 from spambox.worker.analyzers.phishing_language import find_phishing_language
 from spambox.worker.analyzers.sender_identity import find_sender_identity_mismatch
+from spambox.worker.analyzers.victim_link import find_victim_email_links
 from spambox.worker.imap_client import ImapError, ImapSession
 from spambox.worker.mime_parser import parse_message
 from spambox.worker.responder import send_verdict_email
@@ -205,6 +206,7 @@ def process_one_message(
         html_attachment_phishing_matches=html_attachment_phishing_matches,
         phishing_language_matches=phishing_language_matches,
         sender_identity_matches=find_sender_identity_mismatch(parsed.quoted_addresses),
+        victim_link_matches=find_victim_email_links(parsed.urls),
     )
 
     response_sent = False
