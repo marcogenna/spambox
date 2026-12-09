@@ -192,6 +192,7 @@ def process_one_message(
         parsed.text_body, parsed.html_body, parsed.urls
     )
 
+    victim_matches = find_victim_email_links(parsed.urls)
     verdict = compute_verdict(
         rspamd_result,
         vt_result,
@@ -207,8 +208,10 @@ def process_one_message(
         html_attachment_phishing_matches=html_attachment_phishing_matches,
         phishing_language_matches=phishing_language_matches,
         sender_identity_matches=find_sender_identity_mismatch(parsed.quoted_addresses),
-        victim_link_matches=find_victim_email_links(parsed.urls),
-        pdf_link_matches=find_pdf_link_lure(parsed.attachments, parsed.text_body),
+        victim_link_matches=victim_matches,
+        pdf_link_matches=find_pdf_link_lure(
+            parsed.attachments, parsed.text_body, [v.url for v in victim_matches]
+        ),
     )
 
     response_sent = False

@@ -17,7 +17,22 @@ class PdfLinkMatch:
     reason: str
 
 
-def find_pdf_link_lure(attachments: list[Attachment], body_text: str) -> list[PdfLinkMatch]:
+def find_pdf_link_lure(
+    attachments: list[Attachment], body_text: str, victim_urls: list[str] | None = None
+) -> list[PdfLinkMatch]:
+    # Link con l'email del destinatario che sta dentro un allegato: il corpo
+    # può non essere vuoto (es. messaggio inoltrato), ma il caso è inequivocabile.
+    for att in attachments:
+        for vu in victim_urls or []:
+            if vu in att.text_content:
+                return [
+                    PdfLinkMatch(
+                        att.filename,
+                        vu,
+                        f"Il link personalizzato con l'email del destinatario è nascosto "
+                        f"dentro l'allegato '{att.filename}', non nel testo del messaggio",
+                    )
+                ]
     if len(" ".join(body_text.split()).strip(" .")) > 40:
         return []
     for att in attachments:
