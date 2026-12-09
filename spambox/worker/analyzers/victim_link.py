@@ -40,7 +40,14 @@ def find_victim_email_links(urls: list[str]) -> list[VictimLinkMatch]:
             parsed = urlparse(url)
         except ValueError:
             continue
-        if parsed.fragment and _fragment_has_email(parsed.fragment):
+        # Email nei parametri "?": comune nei link di disiscrizione, ma sospetta
+        # se il link porta a una pagina .html/.php (tipica del finto login).
+        query_hit = bool(
+            parsed.query
+            and parsed.path.lower().endswith((".htm", ".html", ".php", ".aspx"))
+            and _EMAIL_RE.search(unquote(parsed.query))
+        )
+        if query_hit or (parsed.fragment and _fragment_has_email(parsed.fragment)):
             return [
                 VictimLinkMatch(
                     url=url,

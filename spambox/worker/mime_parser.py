@@ -75,6 +75,27 @@ def _unwrap_redirect_url(url: str) -> Optional[str]:
 # allegati binari di grandi dimensioni per errore di riconoscimento MIME.
 _INSPECTABLE_ATTACHMENT_TYPES = {"text/html", "application/xhtml+xml"}
 _MAX_INSPECTABLE_ATTACHMENT_BYTES = 2_000_000
+_MAX_PDF_BYTES = 10_000_000
+_PDF_URI_RE = re.compile(rb"/URI\s*\(((?:[^()\\]|\\.)*)\)")
+
+
+def _extract_pdf_uris(payload: bytes) -> list[str]:
+    """Link (annotazioni /URI) contenuti in un PDF, anche in stream compressi."""
+    import zlib
+
+    chunks = [payload]
+    for m in re.finditer(rb"stream\r?\n(.*?)endstream", payload, re.DOTALL):
+        try:
+            chunks.append(zlib.decompress(m.group(1)))
+        except zlib.error:
+            continue
+    uris: list[str] = []
+    for chunk in chunks:
+        for raw in _PDF_URI_RE.findall(chunk):
+            uri = re.sub(rb"\\(.)", rb"\1", raw).decode("latin-1").strip()
+            if uri.lower().startswith(("http://", "https://")) and uri not in uris:
+                uris.append(uri)
+    return uris
 
 
 @dataclass
@@ -257,6 +278,9 @@ def parse_message(raw_bytes: bytes, message: Message) -> ParsedMessage:
                 looks_like_html = content_type in _INSPECTABLE_ATTACHMENT_TYPES or filename.lower().endswith(
                     (".htm", ".html", ".xhtml")
                 )
+                looks_like_pdf = content_type == "application/pdf" or filename.lower().endswith(".pdf")
+                if looks_like_pdf and payload[:5] == b"%PDF-" and len(payload) <= _MAX_PDF_BYTES:
+                    text_content = "\n".join(_extract_pdf_uris(payload))
                 if looks_like_html and len(payload) <= _MAX_INSPECTABLE_ATTACHMENT_BYTES:
                     charset = part.get_content_charset() or "utf-8"
                     text_content = payload.decode(charset, errors="replace")
