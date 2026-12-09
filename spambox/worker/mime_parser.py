@@ -280,7 +280,11 @@ def parse_message(raw_bytes: bytes, message: Message) -> ParsedMessage:
                 )
                 looks_like_pdf = content_type == "application/pdf" or filename.lower().endswith(".pdf")
                 if looks_like_pdf and payload[:5] == b"%PDF-" and len(payload) <= _MAX_PDF_BYTES:
-                    text_content = "\n".join(_extract_pdf_uris(payload))
+                    from spambox.worker.qr_decode import decode_pdf_qr_urls
+
+                    pdf_urls = _extract_pdf_uris(payload)
+                    pdf_urls += [u for u in decode_pdf_qr_urls(payload) if u not in pdf_urls]
+                    text_content = "\n".join(pdf_urls)
                 if looks_like_html and len(payload) <= _MAX_INSPECTABLE_ATTACHMENT_BYTES:
                     charset = part.get_content_charset() or "utf-8"
                     text_content = payload.decode(charset, errors="replace")
