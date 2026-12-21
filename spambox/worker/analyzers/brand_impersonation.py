@@ -61,6 +61,14 @@ KNOWN_BRANDS: dict[str, list[str]] = {
     "wind tre": ["windtre.it"],
     "iliad": ["iliad.it"],
     "fastweb": ["fastweb.it"],
+    # Hosting/registrar: bersaglio delle finte "dominio scaduto, rinnova subito"
+    "hostinger": ["hostinger.com", "hostinger.it"],
+    "bluehost": ["bluehost.com"],
+    "godaddy": ["godaddy.com"],
+    "namecheap": ["namecheap.com"],
+    "siteground": ["siteground.com"],
+    "register.it": ["register.it"],
+    "aruba": ["aruba.it", "arubapec.it"],
     "equitalia": ["agenziaentrateriscossione.gov.it"],
     "agenzia delle entrate riscossione": ["agenziaentrateriscossione.gov.it"],
 }

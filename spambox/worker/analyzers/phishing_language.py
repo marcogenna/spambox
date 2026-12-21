@@ -51,6 +51,14 @@ _PATTERNS: dict[str, re.Pattern] = {
             review\s+(?:and|&)\s+sign""",
         re.IGNORECASE | re.VERBOSE,
     ),
+    "finto avviso di dominio/servizio scaduto da rinnovare subito": re.compile(
+        r"""domain\s+(?:registration\s+)?(?:has\s+)?expired|
+            (?:renew|renewal\s+of)\s+(?:your\s+)?domain|
+            avoid\s+(?:permanent\s+)?(?:service\s+)?(?:suspension|interruption)|
+            dominio\s+(?:è\s+)?scadut[oa]|
+            rinnova(?:re)?\s+(?:subito\s+)?(?:il\s+tuo\s+)?dominio""",
+        re.IGNORECASE | re.VERBOSE,
+    ),
     "richiesta esplicita di inserire credenziali": re.compile(
         r"""inserisc[ai]\s+(?:la\s+tua\s+)?password|
             accedi\s+(?:subito\s+)?(?:al\s+tuo\s+account|con\s+le\s+tue\s+credenziali)|
