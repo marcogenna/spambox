@@ -19,13 +19,15 @@ from spambox.config import Config, load_config
 from spambox.logging_setup import append_analysis_jsonl, setup_app_logging
 from spambox.worker.analyzers import domain_age, rspamd, safebrowsing, urlhaus, virustotal
 from spambox.worker.analyzers.brand_impersonation import (
-    find_brand_claim_in_body,
     find_brand_impersonation,
     find_own_domain_impersonation,
 )
 from spambox.worker.analyzers.html_attachment import find_html_attachment_phishing
 from spambox.worker.analyzers.lookalike import find_lookalike_matches
-from spambox.worker.analyzers.phishing_language import find_phishing_language
+from spambox.worker.analyzers.phishing_language import (
+    find_link_sender_mismatch,
+    find_phishing_language,
+)
 from spambox.worker.analyzers.sender_identity import find_sender_identity_mismatch
 from spambox.worker.analyzers.pdf_link import find_pdf_link_lure
 from spambox.worker.analyzers.victim_link import find_victim_email_links
@@ -209,8 +211,10 @@ def process_one_message(
         html_attachment_phishing_matches=html_attachment_phishing_matches,
         phishing_language_matches=phishing_language_matches,
         sender_identity_matches=find_sender_identity_mismatch(parsed.quoted_addresses)
-        + find_brand_claim_in_body(
-            parsed.text_body, parsed.quoted_sender_domains or [parsed.from_domain]
+        + find_link_sender_mismatch(
+            phishing_language_matches,
+            parsed.urls,
+            parsed.quoted_sender_domains or [parsed.from_domain],
         ),
         victim_link_matches=victim_matches,
         pdf_link_matches=find_pdf_link_lure(

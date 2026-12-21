@@ -98,3 +98,52 @@ def find_phishing_language(
                 )
             )
     return matches
+
+
+@dataclass
+class LinkSenderMismatch:
+    reason: str
+
+
+_SECOND_LEVEL = {"co", "com", "org", "net", "gov", "ac", "edu"}
+
+
+def _registrable(host: str) -> str:
+    labels = host.lower().strip(".").split(".")
+    if len(labels) >= 3 and labels[-2] in _SECOND_LEVEL and len(labels[-1]) == 2:
+        return ".".join(labels[-3:])
+    return ".".join(labels[-2:])
+
+
+def find_link_sender_mismatch(
+    language_matches: list, urls: list[str], sender_domains: list[str]
+) -> list[LinkSenderMismatch]:
+    """Frase da phishing + nessun link verso il dominio del mittente.
+
+    Indipendente dal brand: un avviso "dominio scaduto, rinnova subito" che
+    arriva da un dominio e porta a un altro, senza alcun legame, è un modello
+    riciclato. Si attiva solo insieme a una frase sospetta, per non scattare
+    sulle newsletter con link di tracciamento."""
+    from urllib.parse import urlparse
+
+    senders = {_registrable(d) for d in sender_domains if d}
+    if not language_matches or not senders or not urls:
+        return []
+    hosts = []
+    for u in urls:
+        try:
+            host = urlparse(u).hostname
+        except ValueError:
+            continue
+        if host:
+            hosts.append(_registrable(host))
+    if not hosts or any(h in senders for h in hosts):
+        return []
+    return [
+        LinkSenderMismatch(
+            reason=(
+                f"I link del messaggio portano a '{hosts[0]}', un dominio senza alcun legame "
+                f"con il mittente ('{sorted(senders)[0]}')"
+            )
+        )
+    ]
