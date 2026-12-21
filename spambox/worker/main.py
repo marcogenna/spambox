@@ -19,6 +19,7 @@ from spambox.config import Config, load_config
 from spambox.logging_setup import append_analysis_jsonl, setup_app_logging
 from spambox.worker.analyzers import domain_age, rspamd, safebrowsing, urlhaus, virustotal
 from spambox.worker.analyzers.brand_impersonation import (
+    find_brand_claim_in_body,
     find_brand_impersonation,
     find_own_domain_impersonation,
 )
@@ -207,7 +208,10 @@ def process_one_message(
         quoted_reply_to_domains=parsed.quoted_reply_to_domains,
         html_attachment_phishing_matches=html_attachment_phishing_matches,
         phishing_language_matches=phishing_language_matches,
-        sender_identity_matches=find_sender_identity_mismatch(parsed.quoted_addresses),
+        sender_identity_matches=find_sender_identity_mismatch(parsed.quoted_addresses)
+        + find_brand_claim_in_body(
+            parsed.text_body, parsed.quoted_sender_domains or [parsed.from_domain]
+        ),
         victim_link_matches=victim_matches,
         pdf_link_matches=find_pdf_link_lure(
             parsed.attachments, parsed.text_body, [v.url for v in victim_matches]

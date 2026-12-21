@@ -150,3 +150,52 @@ def find_own_domain_impersonation(
                 )
 
     return matches
+
+
+_HOSTING_BRANDS = {"hostinger", "bluehost", "godaddy", "namecheap", "siteground", "register.it", "aruba"}
+
+
+@dataclass
+class BrandClaimMatch:
+    claimed_brand: str
+    sender_domain: str
+    reason: str
+
+
+def find_brand_claim_in_body(
+    body_text: str, sender_domains: list[str]
+) -> list[BrandClaimMatch]:
+    """Il corpo parla di un servizio di un brand noto come se il destinatario
+    ne fosse cliente ("i tuoi servizi Bluehost", "your Hostinger account"),
+    ma nessun mittente è su un dominio di quel brand: tipico dei modelli di
+    phishing riciclati cambiando solo il nome del fornitore."""
+    import re
+
+    domains = [d.lower() for d in sender_domains if d]
+    if not domains or not body_text:
+        return []
+    matches: list[BrandClaimMatch] = []
+    for brand, legit in KNOWN_BRANDS.items():
+        if brand not in _HOSTING_BRANDS:
+            continue  # altri brand ("il tuo account Google") darebbero troppi falsi positivi
+        pattern = (
+            r"\b(?:your|tuo|tuoi|tua|tue|vostro|vostri|vostra|vostre)\s+(?:\w+\s+){0,2}?"
+            + re.escape(brand)
+            + r"\b"
+        )
+        if not re.search(pattern, body_text, re.IGNORECASE):
+            continue
+        if any(d == l or d.endswith("." + l) for d in domains for l in legit):
+            continue
+        matches.append(
+            BrandClaimMatch(
+                claimed_brand=brand,
+                sender_domain=domains[0],
+                reason=(
+                    f"Il messaggio parla di servizi '{brand}' come se foste clienti, ma il mittente "
+                    f"('{domains[0]}') non appartiene a quel brand"
+                ),
+            )
+        )
+        break
+    return matches
