@@ -387,6 +387,7 @@ def compute_verdict(
         bool(sender_identity_matches),
         bool(victim_link_matches),
         bool(pdf_link_matches),
+        any(i.get("status") == "suspicious" for i in virustotal_result.get("urls", [])),
     ]
     heuristic_count = sum(heuristic_signals) + rspamd_weight
 
